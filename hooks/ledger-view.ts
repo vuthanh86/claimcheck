@@ -23,12 +23,24 @@ export function countVerdicts(rows: LedgerRow[]): Record<string, number> {
   return counts
 }
 
+/** The row's time on this machine's clock, as HH:MM. */
+export function localTime(at: string): string {
+  const d = new Date(at)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+/** A path cut to its last two parts, enough to tell files apart on one line. */
+export function shortPath(path: string): string {
+  const parts = path.split(/[\\/]+/).filter(Boolean)
+  return parts.length > 2 ? parts.slice(-2).join('/') : parts.join('/')
+}
+
 /** One line for a row: time, verdict, coverage, who, and what was never opened. */
 export function rowLine(r: LedgerRow): string {
-  const time = r.at.slice(11, 16)
+  const time = localTime(r.at)
   const cov = r.coverage == null ? '' : ` ${Math.round(r.coverage * 100)}%`
   const who = r.agent ? ` subagent ${r.agent.slice(0, 8)}` : ''
-  const shown = r.missing.slice(0, 3).join(', ')
+  const shown = r.missing.slice(0, 3).map(shortPath).join(', ')
   const more = r.missing.length > 3 ? ` +${r.missing.length - 3}` : ''
   const missing = r.missing.length ? ` · not opened: ${shown}${more}` : ''
   return `${time} ${r.verdict}${cov}${who}${missing}`

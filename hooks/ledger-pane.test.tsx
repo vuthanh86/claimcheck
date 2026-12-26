@@ -18,9 +18,13 @@ const PANE = {
 const row = (session: string, verdict: string, extra: object = {}) =>
   JSON.stringify({
     at: '2026-12-26T13:01:16.570Z', event: 'Stop', session, agent: null, verdict,
-    coverage: verdict === 'OK' ? 1 : 0.5, missing: verdict === 'OK' ? [] : ['src/b.ts'], claims: [], warned: false,
+    coverage: verdict === 'OK' ? 1 : 0.5, missing: verdict === 'OK' ? [] : ['C:\\repo\\src\\b.ts'], claims: [], warned: false,
     ...extra,
   }) + '\n'
+
+// The pane shows the machine's local time; the test computes it the same way, so it runs in any zone.
+const d = new Date('2026-12-26T13:01:16.570Z')
+const AT = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 
 // The ledger as a file in memory, served to the plugin's $.fs calls.
 function world(on: On, file: { text: string }) {
@@ -37,14 +41,16 @@ function world(on: On, file: { text: string }) {
 }
 
 test('the pane shows this session first and tallies the others, on every surface', async ($, on) => {
-  const file = { text: row('other', 'OK') + row('other', 'NO_SCOPE') + row('me', 'INCOMPLETE') }
+  const file = { text: row('other', 'OK') + row('other', 'NO_SCOPE') + row('me', 'INCOMPLETE') + row('me', 'NO_SCOPE') + row('me', 'NO_SCOPE') }
   world(on, file)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect((await ui.find({ type: 'Text', text: /INCOMPLETE 50%/ }))?.text)
-      .toBe('13:01 INCOMPLETE 50% · not opened: src/b.ts')
+      .toBe(`${AT} INCOMPLETE 50% · not opened: src/b.ts`)
+    expect((await ui.find({ type: 'Text', text: /NO_SCOPE \(/ }))?.text)
+      .toBe('+2 NO_SCOPE (the turn named no files)')
     expect((await ui.find({ type: 'Text', text: /^OVERCLAIM \d/ }))?.text)
       .toBe('OVERCLAIM 0 · INCOMPLETE 0 · OK 1 · NO_SCOPE 1')
     await ui.unmount()
@@ -62,6 +68,6 @@ test('a row appended to the ledger shows after the next poll', async ($, on) => 
   await clock.advance(2000)
 
   expect((await ui.find({ type: 'Text', text: /OVERCLAIM 50%/ }))?.text)
-    .toBe('13:01 OVERCLAIM 50% subagent a1b2c3d4 · not opened: src/b.ts')
+    .toBe(`${AT} OVERCLAIM 50% subagent a1b2c3d4 · not opened: src/b.ts`)
   await ui.unmount()
 })
