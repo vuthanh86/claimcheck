@@ -1,6 +1,6 @@
 # claimcheck MVP plan
 
-Status (2026-12-26): phases 1 and 2 done; phase 5 outlines written.
+Status (2026-12-26): phases 1, 2 and the precision review done; phase 5 outlines written.
 
 Live test (2026-12-26, Claude Code headless, plugin installed from the local marketplace at local scope), five sessions:
 
@@ -12,7 +12,14 @@ Live test (2026-12-26, Claude Code headless, plugin installed from the local mar
 | Same as row 1 with `CLAIMCHECK_MODE=block` | blocked until fixed | blocked once; Claude read `b.js` and `c.js`; then `OK` |
 | Version 0.1.0, row 1 | — | looped 9 turns: every Stop output re-opened the turn, including honest INCOMPLETE ones. Fixed in 0.1.1 |
 
-Local sample: 60 recent subagent transcripts. 23 had a scope; of those, 20 were OK and 3 were possible OVERCLAIMs. In an earlier pass, 2 flagged runs were inspected by hand and both were false positives: the prompt named the files only as context. Precision is not measured yet.
+Precision review (2026-12-26), 400 recent subagent transcripts:
+
+| Version | OVERCLAIM flags | Judged real |
+|---|---|---|
+| 0.1.1 | 88 | 1 |
+| 0.1.2 | 4 | 0 |
+
+Agents judged the 88 flags of 0.1.1 against a fixed rubric. 69 of the 88 came from two checker bugs: a relative path read in another worktree was counted as unread, and in a root folder that no longer existed every file-like token, such as `path.resolve`, counted as required. 0.1.2 fixes both, and counts only claims of file coverage. I reviewed the 4 remaining flags by hand.
 
 Goal: an open-source Claude Code plugin that compares what an agent says it did with what its transcript shows it read, and flags overclaims ("reviewed all files" while files were never opened). Precedent: OverclaimBench (67.9% of runs left a required file unread; 80.4% of those reported misleadingly).
 
@@ -25,7 +32,7 @@ Clean-room rule: written from scratch on personal hardware and accounts. No code
 | 1 | Engine + CLI | `src/`, `bin/claimcheck.js`, tests | `npm test` green; CLI prints coverage and verdict for a transcript |
 | 2 | Plugin hooks | `.claude-plugin/plugin.json`, `hooks/` (Stop + SubagentStop) | Installs from a local marketplace; warns on an overclaim in a real session; never blocks by default |
 | 3 | Ledger + live pane | `${CLAUDE_PLUGIN_DATA}/ledger.jsonl`, a pane listing verdicts per session/subagent | Pane shows each verdict within a few seconds of the hook |
-| 4 | Publish | GitHub repo, README with demo GIF, marketplace entry, v0.1.0 tag | Installable with `/plugin marketplace add <owner>/claimcheck` |
+| 4 | Publish | GitHub repo, README with demo GIF, marketplace entry, v0.1.0 tag | Installable with `/plugin marketplace add vuthanh86/claimcheck` |
 | 5 | Content + workshop (roadmap step 2) | `docs/blog-outline.md`, `docs/workshop-outline.md` | Blog post published with numbers measured by claimcheck on own sessions |
 
 ## Decisions

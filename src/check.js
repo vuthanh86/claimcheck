@@ -1,6 +1,6 @@
 // Scores a transcript: which required files were read, and whether the final message overclaims.
 import { existsSync } from 'node:fs';
-import { resolve, basename } from 'node:path';
+import { resolve, basename, isAbsolute } from 'node:path';
 import { parseTranscript } from './transcript.js';
 import { normalize, expandGlobs, extractPaths, globToRegExp } from './paths.js';
 import { findUniversalClaims } from './claims.js';
@@ -21,8 +21,9 @@ export function check(transcriptText, options = {}) {
     for (const p of extractPaths(t.prompt)) {
       // Claude Code loads instruction files into context itself; naming them is not a reading task.
       if (AUTO_LOADED.test(basename(p)) || AUTO_LOADED_DIR.test(p.replace(/\\/g, '/'))) continue;
-      // Keep prompt paths that exist on disk, or all of them when the root is unknown here.
-      if (!existsSync(root) || existsSync(resolve(root, p))) required.set(normalize(p, root), p);
+      // Only a path that exists on disk is a file; without the root, file names and code like
+      // `path.resolve` cannot be told apart, so the prompt gives no scope.
+      if (existsSync(resolve(root, p))) required.set(normalize(p, root), p);
     }
   }
 
@@ -35,6 +36,10 @@ export function check(transcriptText, options = {}) {
   }
 
   const editKeys = new Set(t.edits.map(p => normalize(p, root)));
+  // A relative path the task names may live in another checkout of the same repository
+  // (a worktree, a subfolder): it then matches any opened path that ends with it.
+  const readMatch = sameFile(readKeys.keys(), root);
+  const editMatch = sameFile(editKeys, root);
   const mentionText = t.toolMentions.join('\n').replace(/\\\\|\\/g, '/').toLowerCase();
   const mentionGlobs = (mentionText.match(/[^\s"'`;|&<>()]*[*?][^\s"'`;|&<>()]*/g) ?? [])
     .map(g => globToRegExp(g.replace(/^\.\//, '')));
@@ -44,8 +49,9 @@ export function check(transcriptText, options = {}) {
   const covered = [];
   const missing = [];
   for (const [key, display] of required) {
-    if (readKeys.has(key)) covered.push({ path: display, via: 'read', ranges: readKeys.get(key) });
-    else if (editKeys.has(key)) covered.push({ path: display, via: 'edit' });
+    const readKey = readMatch(key, display);
+    if (readKey) covered.push({ path: display, via: 'read', ranges: readKeys.get(readKey) });
+    else if (editMatch(key, display)) covered.push({ path: display, via: 'edit' });
     else if (mentioned(key, root, mentionText, mentionGlobs)) covered.push({ path: display, via: 'mention' });
     else missing.push(display);
   }
@@ -73,6 +79,19 @@ export function check(transcriptText, options = {}) {
 
 const AUTO_LOADED = /^(CLAUDE|AGENTS)(\.local)?\.md$/i;
 const AUTO_LOADED_DIR = /(^|\/)\.claude\/rules\//i;
+
+// Returns a lookup: the opened key that is the required file, either exactly or, for a relative
+// path with a folder in it, as a path suffix.
+function sameFile(keys, root) {
+  const list = [...keys];
+  return (key, display) => {
+    if (list.includes(key)) return key;
+    const rel = display.replace(/\\/g, '/').replace(/^\.\//, '');
+    if (isAbsolute(rel) || !rel.includes('/')) return null;
+    const suffix = '/' + normalize(rel, root).slice(normalize(root, root).length + 1);
+    return list.find(k => k.endsWith(suffix)) ?? null;
+  };
+}
 
 // True when tool calls name the file by absolute path, root-relative path, file name, or a matching glob.
 function mentioned(key, root, text, globs) {

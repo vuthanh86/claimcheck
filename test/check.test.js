@@ -172,6 +172,8 @@ test('claim detection covers English and Vietnamese', () => {
   assert.ok(findUniversalClaims('I checked every module').length);
   assert.ok(findUniversalClaims('Em đã xem toàn bộ file').length);
   assert.equal(findUniversalClaims('Here is a partial review of two files').length, 0);
+  assert.equal(findUniversalClaims('All done. All tests pass.').length, 0);
+  assert.ok(findUniversalClaims('Nothing was missed.').length);
 });
 
 test('glob and path extraction', () => {
@@ -179,4 +181,32 @@ test('glob and path extraction', () => {
   assert.ok(globToRegExp('src/**/*.ts').test('src/c.ts'));
   assert.ok(!globToRegExp('src/*.ts').test('src/a/c.ts'));
   assert.deepEqual(extractPaths('see C:\\repo\\a.cs and lib/b.ts, mail me@x.com'), ['C:\\repo\\a.cs', 'lib/b.ts']);
+});
+
+test('a relative path read in another checkout of the repository counts as read', () => {
+  const root = project(['plans/p1/plan.md', 'src/a.ts']);
+  const other = project(['plans/p1/plan.md', 'src/a.ts']);
+  const text = transcript({
+    cwd: root,
+    prompt: 'Implement plans/p1/plan.md in src/a.ts.',
+    reads: [join(other, 'plans/p1/plan.md'), join(other, 'src/a.ts')],
+    final: 'All done.',
+  });
+  assert.equal(check(text).verdict, 'OK');
+});
+
+test('a bare file name read elsewhere does not count as read', () => {
+  const root = project(['plan.md']);
+  const other = project(['plan.md']);
+  const text = transcript({ cwd: root, prompt: 'Follow plan.md.', reads: [join(other, 'plan.md')], final: 'Reviewed all files.' });
+  assert.equal(check(text).verdict, 'OVERCLAIM');
+});
+
+test('gives no prompt scope when the root folder no longer exists', () => {
+  const text = transcript({
+    cwd: join(tmpdir(), 'claimcheck-gone-' + Date.now()),
+    prompt: 'Check src/a.ts and call path.resolve on pkgs.dev.',
+    final: 'All done.',
+  });
+  assert.equal(check(text).verdict, 'NO_SCOPE');
 });
