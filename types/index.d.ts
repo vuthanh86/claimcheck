@@ -9,6 +9,8 @@ export type LedgerRow = {
   missing: string[]
   claims: string[]
   warned: boolean
+  /** Claims of work (a test result, a push) the turn does not back; absent in rows before 0.3.0. */
+  workClaims?: { kind: string; status: string; sentence: string }[]
 }
 
 /** What the pane draws from: the newest ledger rows and the session it runs in. */

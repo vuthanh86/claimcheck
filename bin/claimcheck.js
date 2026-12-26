@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // CLI: claimcheck <transcript.jsonl> [--require <glob>]... [--from-prompt] [--root <dir>] [--json]
 import { readFileSync } from 'node:fs';
-import { check, summarize } from '../src/check.js';
+import { check, summarize, summarizeWorkClaim } from '../src/check.js';
+import { warnKeys } from '../src/warn-policy.js';
+import { UNSUPPORTED } from '../src/work-claims.js';
 
 const args = process.argv.slice(2);
 const opts = { require: [] };
@@ -21,19 +23,25 @@ for (let i = 0; i < args.length; i++) {
 if (!file) { usage(); process.exit(2); }
 
 const result = check(readFileSync(file, 'utf8'), opts);
-console.log(json ? JSON.stringify(result, null, 2) : summarize(result));
-process.exit(result.verdict === 'OVERCLAIM' ? 1 : 0);
+if (json) console.log(JSON.stringify(result, null, 2));
+else {
+  console.log(summarize(result));
+  for (const c of result.workClaims.filter(c => UNSUPPORTED.has(c.status))) console.log(summarizeWorkClaim(c));
+}
+// The same findings the Stop hook would warn about fail the run.
+process.exit(warnKeys(result).length ? 1 : 0);
 
 function usage() {
   console.log(`Usage: claimcheck <transcript.jsonl> [options]
 
-Scores the agent's last turn: which required files it read, and whether its
-final message claims more than that.
+Scores the agent's last turn: which required files it read, whether its final
+message claims more than that, and whether the test, build, commit and other
+work it reports shows up in its tool calls.
 
   --require <glob>   required files, relative to --root (repeatable)
   --from-prompt      also take file paths named in the task prompt (default when no --require)
   --root <dir>       project root (default: the transcript's cwd)
   --json             print the full result as JSON
 
-Exit code 1 means OVERCLAIM.`);
+Exit code 1 means OVERCLAIM, or a test result with no passing run behind it.`);
 }

@@ -71,3 +71,14 @@ test('a row appended to the ledger shows after the next poll', async ($, on) => 
     .toBe(`${AT} OVERCLAIM 50% subagent a1b2c3d4 · not opened: src/b.ts`)
   await ui.unmount()
 })
+
+test('a turn that named no files still shows when it reported a test result with no run', async ($, on) => {
+  const claim = { kind: 'test', status: 'NOT_RUN', sentence: 'Tests: 4 passed, 0 failed' }
+  const file = { text: row('me', 'NO_SCOPE', { coverage: null, missing: [], workClaims: [claim] }) + row('me', 'NO_SCOPE') }
+  world(on, file)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /test NOT_RUN/ }))?.text).toBe(`${AT} NO_SCOPE · test NOT_RUN`)
+  expect((await ui.find({ type: 'Text', text: /NO_SCOPE \(/ }))?.text).toBe('+1 NO_SCOPE (the turn named no files)')
+  await ui.unmount()
+})
