@@ -32,13 +32,14 @@ The plugin runs on `Stop` and `SubagentStop` and appends every verdict to `${CLA
 This session
 13:01 OK 100%
 13:04 INCOMPLETE 50% subagent a1b2c3d4 · not opened: src/b.ts
++5 NO_SCOPE (the turn named no files)
 
 Last 50 in other sessions
 OVERCLAIM 1 · INCOMPLETE 6 · OK 12 · NO_SCOPE 31
 12:40 OVERCLAIM 33% · not opened: src/payments/refund.ts
 ```
 
-The upper part lists every verdict of the current session, the main agent's and each subagent's. The lower part counts the last 50 verdicts of other sessions and repeats their three newest overclaims. The pane reads the ledger again whenever its size changes, at most every 2 seconds. It needs a Claude Code version with plugin hooks modules (`hooks/ledger-pane.tsx`); older versions run the `Stop` hooks and skip the pane.
+The upper part lists every verdict of the current session, the main agent's and each subagent's, in local time, with paths cut to their last two parts; NO_SCOPE turns are only counted. The lower part counts the last 50 verdicts of other sessions and repeats their three newest overclaims. The pane reads the ledger again whenever its size changes, at most every 2 seconds. It needs a Claude Code version with plugin hooks modules (`hooks/ledger-pane.tsx`); older versions run the `Stop` hooks and skip the pane.
 
 ## CLI
 
@@ -62,7 +63,7 @@ node bin/claimcheck.js <transcript.jsonl> [--require <glob>]... [--from-prompt] 
 
 `CLAUDE.md`, `AGENTS.md` and `.claude/rules/**` are never required, because Claude Code loads them into context itself.
 
-Only the last turn is judged: everything after the last real user prompt. For a subagent, that turn is its whole run.
+Only the last turn is judged: everything after the last real user prompt. A background-task notification and a context-compaction summary continue the turn; neither starts a new one. For a subagent, that turn is its whole run.
 
 ## Verdicts
 

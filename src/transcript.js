@@ -20,10 +20,10 @@ export function parseTranscript(text) {
 
   rows.forEach((row, i) => {
     if (!cwd && typeof row.cwd === 'string') cwd = row.cwd;
-    // A compaction summary continues the same turn; it is not a new prompt.
-    if (row.type === 'user' && !row.isMeta && !row.isCompactSummary) {
+    // A compaction summary or a background-task notification continues the same turn; neither is a new prompt.
+    if (row.type === 'user' && !row.isMeta && !row.isCompactSummary && row.origin?.kind !== 'task-notification') {
       const prompt = userText(row.message?.content);
-      if (prompt) { lastPrompt = prompt; lastPromptIndex = i; }
+      if (prompt && !prompt.startsWith('<task-notification>')) { lastPrompt = prompt; lastPromptIndex = i; }
     }
     if (row.type === 'assistant') assistantRows.push({ row, i });
   });

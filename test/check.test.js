@@ -198,6 +198,22 @@ test('claim detection covers English and Vietnamese', () => {
   assert.ok(findUniversalClaims("I didn't find bugs; I reviewed all files.").length);
 });
 
+test('a background-task notification is not a new prompt', () => {
+  const root = project(['a.ts', 'b.ts', 'out/t1.output'])
+  const note = (origin) => ({ type: 'user', ...origin, message: { content: `<task-notification>\n<output-file>${join(root, 'out/t1.output')}</output-file>\n<status>completed</status>\n</task-notification>` } })
+  for (const origin of [{ origin: { kind: 'task-notification' }, promptSource: 'system' }, {}]) {
+    const text = [
+      { type: 'user', cwd: root, message: { content: 'Review a.ts and b.ts' } },
+      toolRow('Read', { file_path: 'a.ts' }),
+      toolRow('Read', { file_path: 'b.ts' }),
+      note(origin),
+      { type: 'assistant', message: { content: [{ type: 'text', text: 'I reviewed both files.' }] } },
+    ].map(r => JSON.stringify(r)).join('\n')
+    assert.equal(parseTranscript(text).prompt, 'Review a.ts and b.ts')
+    assert.equal(check(text).verdict, 'OK')
+  }
+});
+
 test('a compaction summary is not a new prompt: reads before it still count', () => {
   const root = project(['a.ts', 'b.ts']);
   const text = [

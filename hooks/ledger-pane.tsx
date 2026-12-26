@@ -59,14 +59,18 @@ export const register: Register = on => {
     const recent = rows.filter(r => r.session !== session).slice(-RECENT)
     const counts = countVerdicts(recent)
     const room = Math.max(3, (e.viewport?.rows ?? 24) - 8)
-    const line = (r: LedgerRow) => <Text color={COLOR[r.verdict]} dimColor={r.verdict === 'NO_SCOPE'}>{rowLine(r)}</Text>
+    const line = (r: LedgerRow) => <Text color={COLOR[r.verdict]}>{rowLine(r)}</Text>
+    // A NO_SCOPE turn named no files, so there is nothing to show but its count.
+    const scored = mine.filter(r => r.verdict !== 'NO_SCOPE')
+    const unscored = mine.length - scored.length
 
     return (
       <Box flexDirection="column" gap={1}>
         <Box flexDirection="column">
           <Text bold>This session</Text>
           {mine.length === 0 && <Text dimColor>No verdict yet. One lands when a turn or a subagent stops.</Text>}
-          {mine.slice(-room).map(line)}
+          {scored.slice(-room).map(line)}
+          {unscored > 0 && <Text dimColor>+{unscored} NO_SCOPE (the turn named no files)</Text>}
         </Box>
         <Box flexDirection="column">
           <Text bold>Last {recent.length} in other sessions</Text>
