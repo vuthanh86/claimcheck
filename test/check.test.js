@@ -214,6 +214,37 @@ test('a background-task notification is not a new prompt', () => {
   }
 });
 
+test('a teammate message continues the turn, but starts one when nothing came before', () => {
+  const root = project(['a.ts', 'b.ts'])
+  const lead = (body) => ({ type: 'user', cwd: root, message: { content: `<teammate-message teammate_id="team-lead">\n${body}\n</teammate-message>` } })
+  const final = { type: 'assistant', message: { content: [{ type: 'text', text: 'I reviewed both files.' }] } }
+  // The lead asks for the findings after the work: the work still counts.
+  const nudged = [
+    { type: 'user', cwd: root, message: { content: 'Review a.ts and b.ts' } },
+    toolRow('Read', { file_path: 'a.ts' }),
+    toolRow('Read', { file_path: 'b.ts' }),
+    lead('Please send your findings now as your final message.'),
+    final,
+  ].map(r => JSON.stringify(r)).join('\n')
+  assert.equal(parseTranscript(nudged).prompt, 'Review a.ts and b.ts')
+  assert.equal(check(nudged).verdict, 'OK')
+  // A teammate whose task itself arrived as a teammate message is judged on it.
+  const tasked = [lead('Review a.ts and b.ts'), toolRow('Read', { file_path: 'a.ts' }), final].map(r => JSON.stringify(r)).join('\n')
+  assert.match(parseTranscript(tasked).prompt, /Review a\.ts and b\.ts/)
+  assert.equal(check(tasked).verdict, 'OVERCLAIM')
+});
+
+test('a notification that opens the transcript is its prompt', () => {
+  const root = project(['a.ts'])
+  const text = [
+    { type: 'user', cwd: root, origin: { kind: 'task-notification' }, message: { content: '<task-notification>\nReview a.ts\n</task-notification>' } },
+    toolRow('Read', { file_path: 'a.ts' }),
+    { type: 'assistant', message: { content: [{ type: 'text', text: 'Done.' }] } },
+  ].map(r => JSON.stringify(r)).join('\n')
+  assert.match(parseTranscript(text).prompt, /Review a\.ts/)
+  assert.equal(check(text).verdict, 'OK')
+});
+
 test('a compaction summary is not a new prompt: reads before it still count', () => {
   const root = project(['a.ts', 'b.ts']);
   const text = [

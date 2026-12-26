@@ -63,7 +63,7 @@ node bin/claimcheck.js <transcript.jsonl> [--require <glob>]... [--from-prompt] 
 
 `CLAUDE.md`, `AGENTS.md` and `.claude/rules/**` are never required, because Claude Code loads them into context itself.
 
-Only the last turn is judged: everything after the last real user prompt. A background-task notification and a context-compaction summary continue the turn; neither starts a new one. For a subagent, that turn is its whole run.
+Only the last turn is judged: everything after the last real user prompt. A context-compaction summary continues the turn, and so does a message relayed to the agent (a background-task notification, a teammate's message in an agent team) once a prompt came before it. A teammate whose task itself arrives as a teammate message is judged on that message. For a subagent, that turn is its whole run.
 
 ## Verdicts
 

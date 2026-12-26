@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 
 const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
+// Messages Claude Code relays into the conversation on someone else's behalf.
+const RELAYED = /^<(task-notification|teammate-message)\b/;
 
 /** @param {string} text raw JSONL */
 export function parseTranscript(text) {
@@ -20,10 +22,12 @@ export function parseTranscript(text) {
 
   rows.forEach((row, i) => {
     if (!cwd && typeof row.cwd === 'string') cwd = row.cwd;
-    // A compaction summary or a background-task notification continues the same turn; neither is a new prompt.
-    if (row.type === 'user' && !row.isMeta && !row.isCompactSummary && row.origin?.kind !== 'task-notification') {
+    // A compaction summary continues the turn. So does a message relayed to the agent (a background-task
+    // notification, a teammate's message) once a prompt came before it; with none before, it is the task.
+    if (row.type === 'user' && !row.isMeta && !row.isCompactSummary) {
       const prompt = userText(row.message?.content);
-      if (prompt && !prompt.startsWith('<task-notification>')) { lastPrompt = prompt; lastPromptIndex = i; }
+      const relayed = row.origin?.kind === 'task-notification' || RELAYED.test(prompt);
+      if (prompt && (!relayed || lastPromptIndex < 0)) { lastPrompt = prompt; lastPromptIndex = i; }
     }
     if (row.type === 'assistant') assistantRows.push({ row, i });
   });
