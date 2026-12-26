@@ -1,0 +1,14 @@
+{
+  "name": "claimcheck",
+  "description": "claimcheck: a Claude Code plugin that flags agents claiming more than their transcript shows.",
+  "owner": {
+    "name": "Thanh Vu"
+  },
+  "plugins": [
+    {
+      "name": "claimcheck",
+      "source": "./",
+      "description": "Checks an agent's 'done' claims against the files its transcript shows it actually read."
+    }
+  ]
+}

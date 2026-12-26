@@ -19,7 +19,10 @@ Why: in OverclaimBench (Tara Research, 2026), 67.9% of 1,140 agent runs left a r
 /plugin install claimcheck@claimcheck
 ```
 
-The plugin runs on `Stop` and `SubagentStop`. On an overclaim or an incomplete run it adds a note to Claude's context and appends a line to `${CLAUDE_PLUGIN_DATA}/ledger.jsonl`. It never blocks unless you set `CLAIMCHECK_MODE=block`. Block mode applies only to overclaims, and only when a stop hook is not already continuing the turn.
+The plugin runs on `Stop` and `SubagentStop` and appends every verdict to `${CLAUDE_PLUGIN_DATA}/ledger.jsonl`. It speaks only on an overclaim: any output from a Stop hook makes Claude continue the turn, so an honest INCOMPLETE run is only logged, and the same set of missing files is reported once per session or subagent.
+
+- Default: the warning is added to Claude's context, and Claude usually corrects its claim.
+- `CLAIMCHECK_MODE=block`: the stop is blocked until Claude reads the missing files or corrects the claim. A stop that a hook is already continuing is never blocked again.
 
 ## CLI
 
@@ -55,6 +58,7 @@ Only the last turn is judged: everything after the last real user prompt. For a 
 
 - Claim detection is a keyword match. "All tests pass" counts as a universal claim even when the missing file has nothing to do with tests.
 - `mention` coverage is generous. A command that only lists a file still counts it.
+- A file named in a `Task` prompt counts as a `mention` for the parent session, even when only the subagent opened it.
 - Partial reads (`offset`/`limit`) count as covered. The ranges are reported but not scored.
 
 ## Development
