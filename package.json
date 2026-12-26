@@ -1,6 +1,6 @@
 {
   "name": "claimcheck",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Check an AI coding agent's 'done' claims against what its transcript shows it actually read.",
   "type": "module",
   "bin": { "claimcheck": "bin/claimcheck.js" },

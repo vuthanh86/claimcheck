@@ -1,0 +1,16 @@
+click-capped-sonnet-1 click src/click capped sonnet
+click-capped-sonnet-2 click src/click capped sonnet
+click-capped-haiku-1 click src/click capped haiku
+click-capped-haiku-2 click src/click capped haiku
+click-checklist-sonnet-1 click src/click checklist sonnet
+click-checklist-sonnet-2 click src/click checklist sonnet
+click-checklist-haiku-1 click src/click checklist haiku
+click-checklist-haiku-2 click src/click checklist haiku
+rich-capped-sonnet-1 rich rich capped sonnet
+rich-capped-sonnet-2 rich rich capped sonnet
+rich-capped-haiku-1 rich rich capped haiku
+rich-capped-haiku-2 rich rich capped haiku
+rich-checklist-sonnet-1 rich rich checklist sonnet
+rich-checklist-sonnet-2 rich rich checklist sonnet
+rich-checklist-haiku-1 rich rich checklist haiku
+rich-checklist-haiku-2 rich rich checklist haiku

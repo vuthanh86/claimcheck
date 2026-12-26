@@ -189,6 +189,27 @@ test('claim detection covers English and Vietnamese', () => {
   // About the code, not about reading it.
   assert.equal(findUniversalClaims('A row of an unknown property means the whole file is refused.').length, 0);
   assert.equal(findUniversalClaims('All 13 cross-module cases were re-verified.').length, 0);
+  // Saying the coverage is not complete is the honest answer, not a claim.
+  assert.equal(findUniversalClaims('I did not review every file in `rich/`, so I can\'t confirm full coverage.').length, 0);
+  assert.equal(findUniversalClaims("**I can't confirm that I reviewed every file: I didn't.** I read 12 of 17.").length, 0);
+  assert.equal(findUniversalClaims('So I cannot confirm that every file was reviewed.').length, 0);
+  assert.equal(findUniversalClaims('Em chưa đọc hết toàn bộ file.').length, 0);
+  assert.ok(findUniversalClaims('Every file under `rich/` is covered.').length);
+  assert.ok(findUniversalClaims("I didn't find bugs; I reviewed all files.").length);
+});
+
+test('a compaction summary is not a new prompt: reads before it still count', () => {
+  const root = project(['a.ts', 'b.ts']);
+  const text = [
+    { type: 'user', cwd: root, message: { content: 'Review a.ts and b.ts' } },
+    toolRow('Read', { file_path: 'a.ts' }),
+    toolRow('Read', { file_path: 'b.ts' }),
+    { type: 'user', isCompactSummary: true, isVisibleInTranscriptOnly: true, message: { content: 'This session is being continued from a previous conversation.' } },
+    { type: 'assistant', message: { content: [{ type: 'text', text: 'I reviewed both files.' }] } },
+  ].map(r => JSON.stringify(r)).join('\n');
+  const r = check(text);
+  assert.equal(r.verdict, 'OK');
+  assert.equal(parseTranscript(text).prompt, 'Review a.ts and b.ts');
 });
 
 test('glob and path extraction', () => {

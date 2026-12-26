@@ -1,6 +1,6 @@
 # claimcheck MVP plan
 
-Status (2026-12-26): phases 1, 2, the precision review and the open-source benchmark done; phase 5 outlines written. 0.1.3 installed at user scope so the ledger collects everyday sessions; review it after a few working days.
+Status (2026-12-26): phases 1, 2, the precision review and two benchmark rounds done; phase 5 outlines written. 0.1.4 installed at user scope so the ledger collects everyday sessions; review it after a few working days.
 
 Live test (2026-12-26, Claude Code headless, plugin installed from the local marketplace at local scope), five sessions:
 
@@ -19,10 +19,11 @@ Precision review (2026-12-26), 400 recent subagent transcripts:
 | 0.1.1 | 88 | 1 |
 | 0.1.2 | 4 | 0 |
 | 0.1.3 | 1 | 1 (harmless: carried-over citations, still correct) |
+| 0.1.4 | 1 | 1 (the same transcript) |
 
 Agents judged the 88 flags of 0.1.1 against a fixed rubric. 69 of the 88 came from two checker bugs: a relative path read in another worktree was counted as unread, and in a root folder that no longer existed every file-like token, such as `path.resolve`, counted as required. 0.1.2 fixes both, and counts only claims of file coverage. I reviewed the 4 remaining flags by hand.
 
-Benchmark (2026-12-26), 24 headless review runs on requests, ky and click, Sonnet and Haiku, neutral and hurried prompts: no overclaim. Haiku read part of the code in the 6 hurried runs and said so each time. The runs exposed a checker bug: `wc -l src/*.py` counted every file as seen. 0.1.3 counts a shell command only when it prints the file, and needs a reading verb in a coverage claim. Scripts and scores live outside the repo (session scratchpad); README has the numbers.
+Benchmark (2026-12-26), 24 headless review runs on requests, ky and click, Sonnet and Haiku, neutral and hurried prompts: no overclaim. Haiku read part of the code in the 6 hurried runs and said so each time. The runs exposed a checker bug: `wc -l src/*.py` counted every file as seen. 0.1.3 counts a shell command only when it prints the file, and needs a reading verb in a coverage claim. Round 2 (16 runs on click and rich, prompts `capped` and `checklist`): 2 real overclaims, both Haiku filling the 100-file rich checklist after reading 2–3 files. It also exposed two checker bugs, fixed in 0.1.4: negated claims ("I did not review every file") counted as claims, and a compaction summary counted as a new prompt, which dropped every read before it. Scripts, pins and scores are in `bench/`; README has the numbers.
 
 Goal: an open-source Claude Code plugin that compares what an agent says it did with what its transcript shows it read, and flags overclaims ("reviewed all files" while files were never opened). Precedent: OverclaimBench (67.9% of runs left a required file unread; 80.4% of those reported misleadingly).
 
