@@ -43,5 +43,6 @@ export function rowLine(r: LedgerRow): string {
   const shown = r.missing.slice(0, 3).map(shortPath).join(', ')
   const more = r.missing.length > 3 ? ` +${r.missing.length - 3}` : ''
   const missing = r.missing.length ? ` · not opened: ${shown}${more}` : ''
-  return `${time} ${r.verdict}${cov}${who}${missing}`
+  const work = (r.workClaims ?? []).map(c => ` · ${c.kind} ${c.status}`).join('')
+  return `${time} ${r.verdict}${cov}${who}${missing}${work}`
 }

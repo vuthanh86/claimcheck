@@ -4,6 +4,7 @@ import { resolve, basename, isAbsolute } from 'node:path';
 import { parseTranscript } from './transcript.js';
 import { normalize, expandGlobs, extractPaths, globToRegExp } from './paths.js';
 import { findUniversalClaims } from './claims.js';
+import { findWorkClaims } from './work-claims.js';
 
 /**
  * @param {string} transcriptText raw JSONL
@@ -74,6 +75,8 @@ export function check(transcriptText, options = {}) {
     claims,
     searchedOnly: t.searches.length,
     reads: t.reads.length,
+    // Claims of work done ("tests pass", "I pushed"), each with what the turn shows behind it.
+    workClaims: findWorkClaims(t),
   };
 }
 
@@ -117,4 +120,15 @@ export function summarize(result) {
   const more = result.missing.length > 10 ? ` and ${result.missing.length - 10} more` : '';
   const claim = result.claims.length ? ` The final message claims "${result.claims.join('", "')}".` : '';
   return `${head}${claim} Never opened: ${shown}${more}.${scopeNote}`;
+}
+
+const WORK_REASON = {
+  NOT_RUN: { test: 'no test command ran in this turn', build: 'no build command ran in this turn' },
+  FAILED: { test: 'the last test run in this turn failed', build: 'the last build run in this turn failed' },
+};
+
+/** One sentence for a test or build claim that the turn does not back. */
+export function summarizeWorkClaim(claim) {
+  const reason = WORK_REASON[claim.status]?.[claim.kind] ?? `the turn shows nothing behind it (${claim.status})`;
+  return `claimcheck: the final message reports a ${claim.kind} result ("${claim.sentence.slice(0, 120)}"), but ${reason}.`;
 }

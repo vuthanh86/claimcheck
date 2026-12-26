@@ -61,7 +61,42 @@ export function parseTranscript(text) {
     }
   }
 
-  return { cwd, prompt: lastPrompt, reads, searches, edits, toolMentions, finalMessage };
+  // Every tool call of the turn with what it returned, for claims about runs ("tests pass").
+  const calls = [];
+  const byId = new Map();
+  for (const row of rows.slice(lastPromptIndex + 1)) {
+    for (const block of Array.isArray(row.message?.content) ? row.message.content : []) {
+      if (row.type === 'assistant' && block.type === 'tool_use') {
+        const call = { name: block.name, input: block.input ?? {}, output: '', isError: false, isDenied: false };
+        calls.push(call);
+        byId.set(block.id, call);
+      } else if (block.type === 'tool_result' && byId.has(block.tool_use_id)) {
+        const call = byId.get(block.tool_use_id);
+        call.output = capOutput(blockText(block.content).replace(ANSI, ''));
+        call.isError = !!block.is_error || /^Exit code [1-9]/.test(call.output);
+        call.isDenied = call.isError && DENIED.test(call.output);
+      }
+    }
+  }
+  // What came before the turn, so a claim resting on an earlier run or read is not taken for an invented one.
+  const earlier = rows.slice(0, lastPromptIndex + 1).map(r => JSON.stringify(r.message?.content ?? '')).join('\n').slice(-EARLIER_CAP);
+
+  return { cwd, prompt: lastPrompt, reads, searches, edits, toolMentions, finalMessage, calls, earlier };
+}
+
+const ANSI = /\x1b\[[0-9;]*m/g;
+// A long output keeps its head (the command's first lines) and its tail (where a test run sums up).
+const HEAD = 16384;
+const TAIL = 49152;
+const capOutput = s => (s.length > HEAD + TAIL ? `${s.slice(0, HEAD)}\n…\n${s.slice(-TAIL)}` : s);
+const EARLIER_CAP = 4 * 1024 * 1024;
+// A call the permission system or a hook refused never ran.
+const DENIED = /^(Error: )?Permission to use \S+ has been denied|doesn't want to proceed|was blocked by|denied by a (hook|built-in)/i;
+
+function blockText(content) {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content.map(b => (typeof b.text === 'string' ? b.text : '')).join('\n');
 }
 
 // Commands that print a file's content. `wc -l src/*.py`, `ls` or a compile step name every

@@ -59,9 +59,10 @@ export const register: Register = on => {
     const recent = rows.filter(r => r.session !== session).slice(-RECENT)
     const counts = countVerdicts(recent)
     const room = Math.max(3, (e.viewport?.rows ?? 24) - 8)
-    const line = (r: LedgerRow) => <Text color={COLOR[r.verdict]}>{rowLine(r)}</Text>
-    // A NO_SCOPE turn named no files, so there is nothing to show but its count.
-    const scored = mine.filter(r => r.verdict !== 'NO_SCOPE')
+    const flagged = (r: LedgerRow) => (r.workClaims?.length ?? 0) > 0
+    const line = (r: LedgerRow) => <Text color={COLOR[r.verdict] ?? (flagged(r) ? 'warning' : undefined)}>{rowLine(r)}</Text>
+    // A NO_SCOPE turn named no files, so there is nothing to show but its count, unless it made a work claim.
+    const scored = mine.filter(r => r.verdict !== 'NO_SCOPE' || flagged(r))
     const unscored = mine.length - scored.length
 
     return (

@@ -26,3 +26,19 @@ test('reads only warned rows of the same session and agent', () => {
   ].map((r) => JSON.stringify(r)).join('\n') + '\nnot json\n';
   assert.deepEqual(previousWarnings(ledger, 's1', null).map((r) => r.missing[0]), ['a']);
 });
+
+const notRun = { verdict: 'NO_SCOPE', missing: [], workClaims: [{ kind: 'test', status: 'NOT_RUN', sentence: 'Tests: 4 passed, 0 failed' }] };
+
+test('warns once on a test result with no run behind it', () => {
+  assert.equal(shouldWarn(notRun, []), true);
+  assert.equal(shouldWarn(notRun, [{ warnedFor: ['test:NOT_RUN:Tests: 4 passed, 0 failed'] }]), false);
+});
+
+test('a supported claim, or an unsupported one of another kind, does not interrupt the turn', () => {
+  assert.equal(shouldWarn({ ...notRun, workClaims: [{ kind: 'test', status: 'SUPPORTED', sentence: 'x' }] }, []), false);
+  assert.equal(shouldWarn({ ...notRun, workClaims: [{ kind: 'citation', status: 'UNSEEN', sentence: 'x' }] }, []), false);
+});
+
+test('a test warning earlier does not hide a later overclaim', () => {
+  assert.equal(shouldWarn(overclaim, [{ missing: [], warnedFor: ['test:NOT_RUN:Tests: 4 passed, 0 failed'] }]), true);
+});

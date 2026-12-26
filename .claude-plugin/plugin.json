@@ -1,6 +1,6 @@
 {
   "name": "claimcheck",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Checks an agent's 'done' claims against the files its transcript shows it actually read.",
   "author": {
     "name": "Thanh Vu"
