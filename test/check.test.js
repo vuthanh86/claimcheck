@@ -140,6 +140,17 @@ test('a shell glob or another tool naming the file counts as a mention', () => {
   assert.equal(r.covered.filter(c => c.via === 'mention').length, 2);
 });
 
+test('a shell command that names files without printing them is not a mention', () => {
+  const root = project(['src/a.py', 'src/b.py']);
+  const lines = transcript({ cwd: root, prompt: 'Review src/a.py and src/b.py', reads: [], final: 'Reviewed all files.' }).split('\n');
+  lines.splice(1, 0, JSON.stringify(toolRow('Bash', {
+    command: `cd ${root.replace(/\\/g, '/')} && ls src && wc -l src/*.py && python -m compileall -q src`,
+  })));
+  const r = check(lines.join('\n'));
+  assert.equal(r.verdict, 'OVERCLAIM');
+  assert.deepEqual(r.missing.sort(), ['src/a.py', 'src/b.py']);
+});
+
 test('a Glob listing is not a read', () => {
   const root = project(['src/a.ts']);
   const lines = transcript({ cwd: root, prompt: 'Review src/a.ts', reads: [], final: 'Reviewed all files.' }).split('\n');
@@ -174,6 +185,10 @@ test('claim detection covers English and Vietnamese', () => {
   assert.equal(findUniversalClaims('Here is a partial review of two files').length, 0);
   assert.equal(findUniversalClaims('All done. All tests pass.').length, 0);
   assert.ok(findUniversalClaims('Nothing was missed.').length);
+  assert.ok(findUniversalClaims('I finished reading all 17 files in src/click/.').length);
+  // About the code, not about reading it.
+  assert.equal(findUniversalClaims('A row of an unknown property means the whole file is refused.').length, 0);
+  assert.equal(findUniversalClaims('All 13 cross-module cases were re-verified.').length, 0);
 });
 
 test('glob and path extraction', () => {

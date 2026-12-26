@@ -47,7 +47,8 @@ export function parseTranscript(text) {
       } else if (EDIT_TOOLS.has(block.name) && (input.file_path || input.notebook_path)) {
         edits.push(input.file_path ?? input.notebook_path);
       } else if (SHELL_TOOLS.has(block.name) && typeof input.command === 'string') {
-        toolMentions.push(input.command);
+        const printing = contentSegments(input.command);
+        if (printing) toolMentions.push(printing);
       } else {
         // Any other tool (MCP savers, SendMessage ...) may still name a file it read or wrote.
         toolMentions.push(JSON.stringify(input));
@@ -56,6 +57,17 @@ export function parseTranscript(text) {
   }
 
   return { cwd, prompt: lastPrompt, reads, searches, edits, toolMentions, finalMessage };
+}
+
+// Commands that print a file's content. `wc -l src/*.py`, `ls` or a compile step name every
+// file without showing any of it, so only these parts of a shell command count as seeing a file.
+const CONTENT_READERS = /^(cat|type|head|tail|less|more|sed|awk|nl|bat|diff|get-content|gc)$/i;
+
+function contentSegments(command) {
+  return command.split(/&&|\|\||[;|\n]/)
+    .map(s => s.trim())
+    .filter(s => CONTENT_READERS.test((s.split(/\s+/)[0] ?? '').replace(/^.*[\\/]/, '')))
+    .join('\n');
 }
 
 export function parseTranscriptFile(path) {
