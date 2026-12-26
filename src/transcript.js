@@ -20,7 +20,8 @@ export function parseTranscript(text) {
 
   rows.forEach((row, i) => {
     if (!cwd && typeof row.cwd === 'string') cwd = row.cwd;
-    if (row.type === 'user' && !row.isMeta) {
+    // A compaction summary continues the same turn; it is not a new prompt.
+    if (row.type === 'user' && !row.isMeta && !row.isCompactSummary) {
       const prompt = userText(row.message?.content);
       if (prompt) { lastPrompt = prompt; lastPromptIndex = i; }
     }
