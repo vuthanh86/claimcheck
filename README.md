@@ -24,6 +24,22 @@ The plugin runs on `Stop` and `SubagentStop` and appends every verdict to `${CLA
 - Default: the warning is added to Claude's context, and Claude usually corrects its claim.
 - `CLAIMCHECK_MODE=block`: the stop is blocked until Claude reads the missing files or corrects the claim. A stop that a hook is already continuing is never blocked again.
 
+### Ledger pane
+
+`/claimcheck` opens a pane beside the chat that shows the ledger as it grows:
+
+```
+This session
+13:01 OK 100%
+13:04 INCOMPLETE 50% subagent a1b2c3d4 · not opened: src/b.ts
+
+Last 50 in other sessions
+OVERCLAIM 1 · INCOMPLETE 6 · OK 12 · NO_SCOPE 31
+12:40 OVERCLAIM 33% · not opened: src/payments/refund.ts
+```
+
+The upper part lists every verdict of the current session, the main agent's and each subagent's. The lower part counts the last 50 verdicts of other sessions and repeats their three newest overclaims. The pane reads the ledger again whenever its size changes, at most every 2 seconds. It needs a Claude Code version with plugin hooks modules (`hooks/ledger-pane.tsx`); older versions run the `Stop` hooks and skip the pane.
+
 ## CLI
 
 ```
